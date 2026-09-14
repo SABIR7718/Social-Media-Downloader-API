@@ -51,7 +51,7 @@ async function StartLovingInsta(url_media, LOVE = {
 
         try {
 
-            const apiUrl = "https://rabbitapi.zone.id/api/insta2?url=" + encodeURIComponent(url_media);
+            const apiUrl = "https://rabbitapi.nett.to/api/insta2?url=" + encodeURIComponent(url_media);
 
             const {
                 data
@@ -103,7 +103,7 @@ async function StartLovingFace(videoUrl, cookie, useragent) {
 
     try {
 
-        const fbUrl = `https://rabbitapi.zone.id/api/fb3?url=${encodeURIComponent(videoUrl)}`;
+        const fbUrl = `https://rabbitapi.nett.to/api/fb3?url=${encodeURIComponent(videoUrl)}`;
 
         const {
             data
@@ -1121,7 +1121,7 @@ SABIR7718.get('/audiosyhate', async (req, res) => {
             log('info', 'API', `YOUTUBE_AUDIO-${targetUrl}`);
 
             try {
-                const apiUrl = "https://rabbitapi.nett.to/api/song?url=" + encodeURIComponent(targetUrl);
+                const apiUrl = "https://rabbitapi.zone.id/api/song?url=" + encodeURIComponent(targetUrl);
 
                 const {
                     data
