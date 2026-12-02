@@ -1118,73 +1118,97 @@ SABIR7718.get('/audiosyhate', async (req, res) => {
 
         // --- YOUTUBE (API + FALLBACK) ---
         else if (targetUrl.includes('youtube.com') || targetUrl.includes('youtu.be')) {
-            log('info', 'API', `YOUTUBE_AUDIO-${targetUrl}`);
+    log('info', 'API', `YOUTUBE_AUDIO-${targetUrl}`);
 
-            try {
-                const apiUrl = "https://rabbitapi.zone.id/api/song?url=" + encodeURIComponent(targetUrl);
+    const videoId = targetUrl.match(
+        /(?:youtu\.be\/|youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/
+    )?.[1];
 
-                const {
-                    data
-                } = await axios.get(apiUrl, {
-                    timeout: 30000
-                });
+    if (!videoId) {
+        return res.status(400).json({
+            status: "error",
+            message: "Invalid YouTube URL",
+            dev: "SABIR7718"
+        });
+    }
 
-                if (data?.success && data?.result?.audio) {
+    // 1. Try VPS API
+    try {
+        const audioUrl = `http://i.sabir7718.com:1495/redirect/${videoId}`;
 
-                    const finalUrl = await getRedirectUrl(data.result.audio);
+        const response = await axios.get(audioUrl, {
+            timeout: 15000,
+            maxRedirects: 5,
+            responseType: 'stream',
+            validateStatus: status => status >= 200 && status < 400
+        });
 
-                    return res.json({
-                        status: "success",
-                        platform: "YouTube",
-                        title: data.result.title,
-                        audio_url: finalUrl,
-                        dev: "SABIR7718"
-                    });
-                }
-
-                throw new Error("API returned success=false or no audio");
-
-            } catch (e) {
-                log('error', 'YOUTUBE_API_FAIL', e.message);
-
-                const data = await StartLovingTube(targetUrl);
-
-                return res.json({
-                    status: "success",
-                    platform: "YouTube",
-                    audio_url: data.video_url || data.audio_url,
-                    dev: "SABIR7718"
-                });
-            }
-        }
-
-        if (!videoUrl) {
-            return res.status(400).json({
-                status: "error",
-                message: "Unsupported or invalid URL"
-            });
-        }
-
-        const fileName = await mp4ToMp3(videoUrl);
-
-        const audioUrl = `${req.protocol}://${req.get('host')}/audio/${fileName}`;
+        response.data.destroy();
 
         return res.json({
             status: "success",
-            platform: "Audio",
+            platform: "YouTube",
             audio_url: audioUrl,
+            format: "m4a",
             dev: "SABIR7718"
         });
 
-    } catch (err) {
-        log('error', 'API', err.message);
-        res.status(500).json({
+    } catch (e) {
+        log('error', 'VPS_API_FAIL', e.message);
+    }
+
+    // 2. Try RabbitAPI
+    try {
+        const apiUrl = "https://rabbitapi.zone.id/api/song?url=" + encodeURIComponent(targetUrl);
+
+        const { data } = await axios.get(apiUrl, {
+            timeout: 30000
+        });
+
+        if (data?.success && data?.result?.audio) {
+            const finalUrl = await getRedirectUrl(data.result.audio);
+
+            return res.json({
+                status: "success",
+                platform: "YouTube",
+                title: data.result.title,
+                audio_url: finalUrl,
+                dev: "SABIR7718"
+            });
+        }
+
+        throw new Error("RabbitAPI returned no audio");
+
+    } catch (e) {
+        log('error', 'RABBIT_API_FAIL', e.message);
+    }
+
+    // 3. Final fallback
+    try {
+        const fallback = await StartLovingTube(targetUrl);
+
+        const finalUrl = fallback.video_url || fallback.audio_url;
+
+        if (!finalUrl) throw new Error("No audio URL returned");
+
+        return res.json({
+            status: "success",
+            platform: "YouTube",
+            audio_url: finalUrl,
+            dev: "SABIR7718"
+        });
+
+    } catch (e) {
+        log('error', 'YOUTUBE_FALLBACK_FAIL', e.message);
+
+        return res.status(500).json({
             status: "error",
-            message: err.message
+            platform: "YouTube",
+            message: "All YouTube APIs failed",
+            dev: "SABIR7718"
         });
     }
-});
-
+}
 SABIR7718.get('/proxyxhamster', async (req, res) => {
 
     try {
