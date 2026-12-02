@@ -1133,33 +1133,29 @@ SABIR7718.get('/audiosyhate', async (req, res) => {
     }
 
     // 1. Try VPS API
-    
-try {
-    const apiUrl = `http://i.sabir7718.com:1495/get-redirect-link/${encodeURIComponent(videoId)}`;
+    try {
+        const audioUrl = `http://i.sabir7718.com:1495/redirect/${videoId}`;
 
-    const response = await axios.get(apiUrl, {
-        timeout: 25000,
-        responseType: 'text',
-        validateStatus: status => status === 200
-    });
+        const response = await axios.get(audioUrl, {
+            timeout: 15000,
+            maxRedirects: 5,
+            responseType: 'stream',
+            validateStatus: status => status >= 200 && status < 400
+        });
 
-    const audioUrl = response.data.trim();
+        response.data.destroy();
 
-    if (!audioUrl.startsWith('http')) {
-        throw new Error('Invalid audio URL received from VPS API');
+        return res.json({
+            status: "success",
+            platform: "YouTube",
+            audio_url: audioUrl,
+            format: "m4a",
+            dev: "SABIR7718"
+        });
+
+    } catch (e) {
+        log('error', 'VPS_API_FAIL', e.message);
     }
-
-    return res.json({
-        status: "success",
-        platform: "YouTube",
-        audio_url: audioUrl,
-        format: "m4a",
-        dev: "SABIR7718"
-    });
-
-} catch (e) {
-    log('error', 'VPS_API_FAIL', e.message);
-}
 
     // 2. Try RabbitAPI
     try {
