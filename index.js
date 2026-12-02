@@ -1209,6 +1209,34 @@ SABIR7718.get('/audiosyhate', async (req, res) => {
         });
     }
 }
+
+        if (!videoUrl) {
+            return res.status(400).json({
+                status: "error",
+                message: "Unsupported or invalid URL"
+            });
+        }
+
+        const fileName = await mp4ToMp3(videoUrl);
+
+        const audioUrl = `${req.protocol}://${req.get('host')}/audio/${fileName}`;
+
+        return res.json({
+            status: "success",
+            platform: "Audio",
+            audio_url: audioUrl,
+            dev: "SABIR7718"
+        });
+
+    } catch (err) {
+        log('error', 'API', err.message);
+        res.status(500).json({
+            status: "error",
+            message: err.message
+        });
+    }
+});
+
 SABIR7718.get('/proxyxhamster', async (req, res) => {
 
     try {
