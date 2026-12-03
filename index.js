@@ -1132,6 +1132,31 @@ SABIR7718.get('/audiosyhate', async (req, res) => {
         });
     }
 
+            try {
+        const apiUrl = "https://rabbitapi.zone.id/api/song?url=" + encodeURIComponent(targetUrl);
+
+        const { data } = await axios.get(apiUrl, {
+            timeout: 30000
+        });
+
+        if (data?.success && data?.result?.audio) {
+            const finalUrl = await getRedirectUrl(data.result.audio);
+
+            return res.json({
+                status: "success",
+                platform: "YouTube",
+                title: data.result.title,
+                audio_url: finalUrl,
+                dev: "SABIR7718"
+            });
+        }
+
+        throw new Error("RabbitAPI returned no audio");
+
+    } catch (e) {
+        log('error', 'RABBIT_API_FAIL', e.message);
+            }
+
     // 1. Try VPS API
     try {
         const audioUrl = `http://i.sabir7718.com:1495/redirect/${videoId}`;
@@ -1158,30 +1183,7 @@ SABIR7718.get('/audiosyhate', async (req, res) => {
     }
 
     // 2. Try RabbitAPI
-    try {
-        const apiUrl = "https://rabbitapi.zone.id/api/song?url=" + encodeURIComponent(targetUrl);
-
-        const { data } = await axios.get(apiUrl, {
-            timeout: 30000
-        });
-
-        if (data?.success && data?.result?.audio) {
-            const finalUrl = await getRedirectUrl(data.result.audio);
-
-            return res.json({
-                status: "success",
-                platform: "YouTube",
-                title: data.result.title,
-                audio_url: finalUrl,
-                dev: "SABIR7718"
-            });
-        }
-
-        throw new Error("RabbitAPI returned no audio");
-
-    } catch (e) {
-        log('error', 'RABBIT_API_FAIL', e.message);
-    }
+    
 
     // 3. Final fallback
     try {
